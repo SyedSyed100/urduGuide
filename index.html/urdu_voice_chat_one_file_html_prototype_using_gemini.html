@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="ur" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Urdu Voice Chat — Gemini (Single HTML Prototype)</title>
+  <style>
+    :root{--bg:#0f172a;--fg:#e5e7eb;--muted:#94a3b8;--card:#111827;--acc:#22d3ee}
+    *{box-sizing:border-box;font-family:system-ui, -apple-system, Segoe UI, Roboto, Noto Naskh Arabic, Noto Sans Arabic, "Helvetica Neue", Arial, "Apple Color Emoji","Segoe UI Emoji"}
+    body{margin:0;background:linear-gradient(180deg,#0b1220,#0f172a 20%,#0b1220);color:var(--fg)}
+    .wrap{max-width:780px;margin:0 auto;padding:20px}
+    .card{background:rgba(17,24,39,.7);backdrop-filter: blur(6px);border:1px solid #1f2937;border-radius:18px;padding:18px;box-shadow:0 8px 32px rgba(0,0,0,.35)}
+    h1{font-size:22px;margin:0 0 8px}
+    .row{display:flex;gap:12px;flex-wrap:wrap}
+    label{font-size:13px;color:var(--muted)}
+    input[type=text], textarea{width:100%;border:1px solid #334155;background:#0b1220;color:var(--fg);border-radius:12px;padding:10px}
+    textarea{min-height:100px}
+    button{border:0;border-radius:12px;padding:12px 14px;background:#111827;color:var(--fg);cursor:pointer;border:1px solid #334155}
+    button.primary{background:linear-gradient(135deg,#06b6d4,#0891b2);border-color:#0891b2}
+    button:disabled{opacity:.6;cursor:not-allowed}
+    .pill{display:inline-flex;align-items:center;gap:8px;padding:8px 10px;border-radius:999px;border:1px solid #334155;background:#0b1220;font-size:12px;color:var(--muted)}
+    .out{white-space:pre-wrap;line-height:1.7;border:1px dashed #334155;border-radius:12px;padding:12px;background:#0b0f1a}
+    .hint{font-size:12px;color:var(--muted)}
+    .footer{margin-top:12px;font-size:12px;color:#9ca3af}
+    .rtl{direction:rtl}
+    .ltr{direction:ltr}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>اردو وائس چیٹ — Gemini</h1>
+      <p class="hint">یہ ایک سادہ پروٹو ٹائپ ہے: مائیک دبائیں، اردو میں سوال بولیں، جواب ٹیکسٹ اور آواز دونوں میں ملے گا۔ (صرف آزمائش کے لئے—API key ایپ میں نظر آ سکتی ہے۔)</p>
+
+      <div class="row">
+        <div class="pill">🌐 ماڈل: <select id="model">
+          <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+          <option value="gemini-2.0-flash-exp">gemini-2.0-flash-exp</option>
+          <option value="gemini-1.5-flash">gemini-1.5-flash</option>
+        </select></div>
+        <div class="pill">🎙️ زبان: <select id="lang">
+          <option value="ur-PK">Urdu (Pakistan) — ur-PK</option>
+          <option value="ur">Urdu — ur</option>
+          <option value="hi-IN">Hindi — hi-IN</option>
+          <option value="en-US">English — en-US</option>
+        </select></div>
+      </div>
+
+      <label>Google AI Studio API Key (عارضی آزمائش کے لئے)
+        <input id="apiKey" type="text" placeholder="AIza..." />
+      </label>
+
+      <div class="row" style="margin-top:8px">
+        <button id="micBtn" class="primary">🎤 بولیں (Mic)</button>
+        <button id="stopMicBtn">⏹️ ریکارڈنگ روکیں</button>
+        <button id="sendBtn" class="primary">↗️ بھیجیں</button>
+        <button id="speakBtn">🔊 جواب سنائیں</button>
+        <button id="clearBtn">🧽 صاف کریں</button>
+      </div>
+
+      <label style="margin-top:8px">آپ کا سوال (متن)
+        <textarea id="userText" placeholder="یہاں لکھیں یا اوپر Mic دبائیں"></textarea>
+      </label>
+
+      <label style="margin-top:8px">جواب
+        <div id="answer" class="out rtl">—</div>
+      </label>
+
+      <details style="margin-top:8px"><summary>🔧 سسٹم ہدایات (تبدیل کی جا سکتی ہیں)</summary>
+        <textarea id="systemMsg" class="ltr" style="min-height:140px">آپ پاکستان کے نیم خواندہ صارفین کے لیے اردو مددگار ہیں۔
+قواعد:
+- سادہ اور واضح اردو، 3–6 مختصر لائنیں؛ اگر صارف رومن اردو لکھے تو جواب رومن اردو میں۔
+- صحت: عام رہنمائی؛ تشخیص/نسخہ نہیں۔ خطرے کی صورت میں کہیں: "فوراً قریبی اسپتال جائیں — یہ ایمرجنسی ہو سکتی ہے۔"
+- مالی/سرکاری سہولیات: پاکستان کے قابلِ عمل قدم (NADRA, BISP/Ehsaas, utility offices وغیرہ)۔
+- آخر میں "اگلا قدم:" کے تحت ایک عملی قدم دیں۔
+- غیر یقینی ہو تو صرف ایک مختصر سوال پوچھیے۔
+- غلط/گھڑی ہوئی حکومتی اسکیمیں بیان نہ کریں۔</textarea>
+      </details>
+
+      <p class="footer">نوٹ: Mic اور آواز Android/Chrome پر بہترین کام کرتے ہیں۔ iOS Safari میں Speech Recognition محدود ہو سکتی ہے۔
+      </p>
+    </div>
+  </div>
+
+  <script>
+  // --- Helpers
+  const $ = sel => document.querySelector(sel);
+  const apiURL = (model) => `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+
+  // --- Speech Recognition (Web Speech API)
+  let recognizer;
+  function getRecognizer(){
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if(!SR){ alert('SpeechRecognition اس براؤزر میں دستیاب نہیں۔'); return null; }
+    const r = new SR();
+    r.continuous = false; r.interimResults = true;
+    r.lang = $('#lang').value || 'ur-PK';
+    r.onresult = (e)=>{
+      let txt='';
+      for(let i=0;i<e.results.length;i++){ txt += e.results[i][0].transcript + (e.results[i].isFinal?'':''); }
+      $('#userText').value = txt.trim();
+    };
+    r.onerror = (e)=> console.warn('SR error', e);
+    r.onend = ()=> $('#micBtn').disabled = false;
+    return r;
+  }
+
+  $('#micBtn').onclick = ()=>{
+    if(!recognizer) recognizer = getRecognizer();
+    if(!recognizer) return;
+    $('#micBtn').disabled = true; recognizer.lang = $('#lang').value; recognizer.start();
+  };
+  $('#stopMicBtn').onclick = ()=>{ try{ recognizer && recognizer.stop(); }catch(e){} };
+
+  // --- Call Gemini (client-side fetch for quick prototyping)
+  async function askGemini(){
+    const key = $('#apiKey').value.trim();
+    if(!key){ alert('API key درکار ہے.'); return; }
+    const model = $('#model').value;
+    const sys = $('#systemMsg').value;
+    const user = $('#userText').value || 'سلام';
+
+    const body = {
+      contents: [
+        { role: 'user', parts: [{text: `SYSTEM:\n${sys}\n\nUSER:\n${user}`}] }
+      ],
+      generationConfig: { temperature: 0.6, topK: 40 }
+    };
+
+    $('#sendBtn').disabled = true; $('#answer').textContent = '... جواب تیار ہو رہا ہے ...';
+    try{
+      const res = await fetch(apiURL(model) + `?key=${encodeURIComponent(key)}`, {
+        method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body)
+      });
+      if(!res.ok){ const t = await res.text(); throw new Error(t || res.statusText); }
+      const data = await res.json();
+      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '(کوئی جواب نہیں ملا)';
+      $('#answer').textContent = text;
+    }catch(err){
+      console.error(err);
+      $('#answer').textContent = 'خرابی: ' + (err.message||err);
+    }finally{
+      $('#sendBtn').disabled = false;
+    }
+  }
+  $('#sendBtn').onclick = askGemini;
+
+  // --- Text to Speech
+  function speak(text){
+    if(!('speechSynthesis' in window)){ alert('Speech Synthesis دستیاب نہیں۔'); return; }
+    const u = new SpeechSynthesisUtterance(text || $('#answer').textContent);
+    u.lang = $('#lang').value || 'ur-PK';
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(u);
+  }
+  $('#speakBtn').onclick = ()=> speak();
+
+  $('#clearBtn').onclick = ()=>{ $('#userText').value=''; $('#answer').textContent='—'; };
+  </script>
+</body>
+</html>
